@@ -1,0 +1,446 @@
+/* ===================================================================
+   LIGHT TABLE — an image gallery styled after a photographer's
+   light table: a bright, glowing panel for sorting slides, sitting
+   in a dimmed room. Frames are shown as 35mm slide mounts; opening
+   one lifts it onto a softly lit viewing stage.
+   =================================================================== */
+
+:root {
+  /* Room (the dimmed space around the light table) */
+  --room-bg: #14181d;
+  --room-bg-2: #1b2027;
+  --paper-text: #c9cdd3;
+  --paper-text-dim: #8a8f97;
+
+  /* Light table panel (bright, cool, glass-like) */
+  --panel-bg: #eef3f4;
+  --panel-bg-soft: #e2e9eb;
+
+  /* Slide mount (the physical cardboard/plastic frame around each photo) */
+  --mount-bg: #ece4d3;
+  --mount-bg-hover: #f4ecdb;
+  --ink: #20242b;
+  --ink-soft: #5b6168;
+
+  /* Accents */
+  --glow: #2bb6d6;            /* daylight light-table glow */
+  --glow-soft: rgba(43, 182, 214, 0.35);
+  --keeper: #e2a33d;          /* amber "keeper" marker dot */
+  --keeper-ring: rgba(226, 163, 61, 0.45);
+
+  /* Type */
+  --font-display: "Big Shoulders Display", sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", monospace;
+
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: radial-gradient(ellipse at 50% -10%, var(--room-bg-2), var(--room-bg) 60%);
+  color: var(--paper-text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+img { max-width: 100%; display: block; }
+
+a { color: var(--glow); text-decoration-color: var(--glow-soft); }
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  padding: 0.05em 0.4em;
+  color: var(--paper-text);
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------
+   Layout shell
+   --------------------------------------------------------------- */
+
+.room {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 4.5rem) clamp(1.25rem, 4vw, 2.5rem) 3rem;
+}
+
+.room__header {
+  text-align: center;
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+}
+
+.room__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--glow);
+  margin: 0 0 0.75rem;
+}
+
+.room__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(3rem, 9vw, 6rem);
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  margin: 0 0 0.85rem;
+  color: #f5f7f8;
+}
+
+.room__sub {
+  max-width: 46ch;
+  margin: 0 auto;
+  color: var(--paper-text-dim);
+  font-size: 0.98rem;
+}
+
+.room__footer {
+  text-align: center;
+  margin-top: 3rem;
+  font-size: 0.85rem;
+  color: var(--paper-text-dim);
+}
+
+/* ---------------------------------------------------------------
+   The light table panel itself
+   --------------------------------------------------------------- */
+
+.table {
+  background: linear-gradient(180deg, var(--panel-bg), var(--panel-bg-soft));
+  border-radius: 18px;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.4) inset,
+    0 30px 70px -25px rgba(0, 0, 0, 0.65),
+    0 0 120px -40px var(--glow-soft);
+}
+
+.table__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tab {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid rgba(32, 36, 43, 0.18);
+  color: var(--ink-soft);
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.tab:hover { border-color: var(--glow); color: var(--ink); }
+
+.tab[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #f5f7f8;
+}
+
+.table__status {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin: 0 0 1.25rem;
+}
+
+/* ---------------------------------------------------------------
+   Grid of slide-mount frames
+   --------------------------------------------------------------- */
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: clamp(0.85rem, 2vw, 1.25rem);
+}
+
+.slide {
+  animation: rise 0.5s ease both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+.slide__frame {
+  position: relative;
+  width: 100%;
+  border: none;
+  padding: 10px 10px 30px;
+  background: var(--mount-bg);
+  border-radius: var(--radius);
+  cursor: zoom-in;
+  display: block;
+  text-align: left;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 6px 14px -8px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.slide__frame:hover,
+.slide__frame:focus-visible {
+  background: var(--mount-bg-hover);
+  transform: translateY(-4px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 16px 28px -14px rgba(0, 0, 0, 0.45),
+    0 0 0 2px var(--glow-soft);
+}
+
+.slide__frame img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 2px;
+  background: #d8d2c2;
+}
+
+/* punched mount notches, top corners */
+.slide__notch {
+  position: absolute;
+  top: 4px;
+  width: 14px;
+  height: 8px;
+  background: var(--panel-bg-soft);
+  border-radius: 0 0 6px 6px;
+}
+.slide__notch--l { left: 14px; }
+.slide__notch--r { right: 14px; }
+
+.slide__number {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.slide__keeper {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(32, 36, 43, 0.3);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.slide__keeper:hover { border-color: var(--keeper); }
+
+.slide[data-kept="true"] .slide__keeper {
+  background: var(--keeper);
+  border-color: var(--keeper);
+  box-shadow: 0 0 0 4px var(--keeper-ring);
+}
+
+.slide.is-hidden { display: none; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------------------------------------------------------------
+   Lightbox — the illuminated viewing stage
+   --------------------------------------------------------------- */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 13, 0.92);
+  backdrop-filter: blur(6px);
+  animation: fade-in 0.2s ease both;
+}
+
+.lightbox[hidden] { display: none; }
+
+.lightbox__glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, var(--glow-soft), transparent 60%);
+  pointer-events: none;
+}
+
+.lightbox__stage {
+  position: relative;
+  margin: 0;
+  max-width: min(92vw, 1100px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  animation: pop-in 0.25s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.lightbox__img {
+  max-height: 72vh;
+  max-width: 100%;
+  border-radius: 4px;
+  background: #1a1d22;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 80px -20px rgba(0, 0, 0, 0.7), 0 0 90px -10px var(--glow-soft);
+}
+
+.lightbox__caption {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--paper-text);
+  text-align: center;
+}
+
+.lightbox__count {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--glow);
+}
+
+.lightbox__title {
+  font-size: 0.98rem;
+  color: var(--paper-text);
+}
+
+.lightbox__keeper {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--paper-text-dim);
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.lightbox__keeper-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lightbox__keeper[aria-pressed="true"] {
+  border-color: var(--keeper);
+  color: #f5f7f8;
+}
+.lightbox__keeper[aria-pressed="true"] .lightbox__keeper-dot {
+  background: var(--keeper);
+  box-shadow: 0 0 0 4px var(--keeper-ring);
+}
+
+.lightbox__close,
+.lightbox__nav {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f5f7f8;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.lightbox__close:hover,
+.lightbox__nav:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--glow);
+}
+
+.lightbox__close {
+  top: clamp(0.75rem, 3vw, 1.75rem);
+  right: clamp(0.75rem, 3vw, 1.75rem);
+  width: 42px;
+  height: 42px;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.lightbox__nav {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 52px;
+  height: 52px;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.lightbox__nav--prev { left: clamp(0.5rem, 3vw, 2rem); }
+.lightbox__nav--next { right: clamp(0.5rem, 3vw, 2rem); }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ---------------------------------------------------------------
+   Responsive tweaks
+   --------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .lightbox__nav { width: 42px; height: 42px; font-size: 1.6rem; }
+  .lightbox__img { max-height: 58vh; }
+  .room__sub kbd { display: none; }
+}
+
+/* ---------------------------------------------------------------
+   Respect reduced-motion preference
+   --------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .lightbox,
+  .lightbox__stage {
+    animation: none !important;
+  }
+  .slide__frame,
+  .tab,
+  .lightbox__close,
+  .lightbox__nav,
+  .lightbox__keeper {
+    transition: none !important;
+  }
+}
